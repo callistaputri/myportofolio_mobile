@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:myportofolio_mobile/models/experience.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
+import 'package:provider/provider.dart';
 
 class ExperienceFormPage extends StatefulWidget {
   const ExperienceFormPage({super.key});
@@ -13,17 +18,86 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
 
   String _title = "";
   String _description = "";
-  String _category = "Internship";
+  String _category = "internship";
   String _thumbnail = "";
+  String _startedAt = "";
+  String? _endedAt;
+  bool _isOngoing = true;
+  bool _isSubmitting = false;
 
   final List<String> _categories = [
-    'Internship',
-    'Research',
-    'Volunteer',
-    'Part-time',
-    'Full-time',
-    'Freelance',
+    'internship',
+    'research',
+    'volunteer',
+    'part-time',
+    'full-time',
+    'freelance',
   ];
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final loggedIn = await ensureLoggedIn(context);
+    if (!loggedIn || !mounted) return;
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      final token = context.read<AuthState>().token!;
+
+      final newExperience = Experience(
+        title: _title.trim(),
+        description: _description.trim(),
+        category: _category,
+        thumbnail: _thumbnail.trim().isEmpty ? null : _thumbnail.trim(),
+        startedAt: _startedAt,
+        endedAt: _isOngoing ? null : _endedAt,
+      );
+
+      await context.read<ApiClient>().createExperience(
+        newExperience,
+        token: token,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Experience berhasil ditambahkan!')),
+      );
+
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+
+      if (e.statusCode == 401) {
+        await context.read<AuthState>().logout();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Session expired. Please login again.')),
+        );
+
+        await ensureLoggedIn(context);
+      } else {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Error: ${e.message}')));
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Something went wrong: $e')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +180,9 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
                       .map(
                         (category) => DropdownMenuItem(
                           value: category,
-                          child: Text(category),
+                          child: Text(
+                            category[0].toUpperCase() + category.substring(1),
+                          ),
                         ),
                       )
                       .toList(),
@@ -116,6 +192,54 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
                     });
                   },
                 ),
+              ),
+
+              // === Started At ===
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: TextFormField(
+                  readOnly: true,
+                  decoration: const InputDecoration(
+                    labelText: "Started At",
+                    border: OutlineInputBorder(),
+                  ),
+                  controller: TextEditingController(
+                    text: _startedAt.isEmpty ? "" : _startedAt,
+                  ),
+                  onTap: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: DateTime.now(),
+                      firstDate: DateTime(1950),
+                      lastDate: DateTime.now(),
+                    );
+
+                    if (date != null) {
+                      setState(() {
+                        _startedAt = date.toIso8601String();
+                      });
+                    }
+                  },
+                  validator: (_) {
+                    if (_startedAt.isEmpty) {
+                      return "Start date cannot be empty!";
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              CheckboxListTile(
+                title: const Text('Currently ongoing'),
+                value: _isOngoing,
+                onChanged: (value) {
+                  setState(() {
+                    _isOngoing = value ?? false;
+                    if (_isOngoing) {
+                      _endedAt = null;
+                    }
+                  });
+                },
               ),
 
               // === Thumbnail ===
@@ -145,54 +269,16 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
                   child: ElevatedButton(
                     style: ButtonStyle(
                       backgroundColor: WidgetStateProperty.all(
-                        Color(0xFFF1B4AF),
+                        const Color(0xFFF1B4AF),
                       ),
                     ),
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        showDialog(
-                          context: context,
-                          builder: (context) {
-                            return AlertDialog(
-                              title: const Text(
-                                'Experience berhasil ditambahkan!',
-                              ),
-                              content: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('Title: $_title'),
-                                    Text('Description: $_description'),
-                                    Text('Category: $_category'),
-                                    Text('Thumbnail: $_thumbnail'),
-                                  ],
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  child: const Text('OK'),
-                                  onPressed: () {
-                                    Navigator.pop(context);
-                                    _formKey.currentState!.reset();
-
-                                    setState(() {
-                                      _title = "";
-                                      _description = "";
-                                      _category = "Internship";
-                                      _thumbnail = "";
-                                    });
-                                  },
-                                ),
-                              ],
-                            );
-                          },
-                        );
-                      }
-                    },
-                    child: const Text(
-                      "Save",
-                      style: TextStyle(color: Colors.white),
-                    ),
+                    onPressed: _isSubmitting ? null : _submit,
+                    child: _isSubmitting
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : const Text(
+                            "Save",
+                            style: TextStyle(color: Colors.white),
+                          ),
                   ),
                 ),
               ),
