@@ -3,6 +3,7 @@ import 'package:myportofolio_mobile/models/experience.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:provider/provider.dart';
 import 'package:myportofolio_mobile/screens/experience_detail_screen.dart';
+import 'package:myportofolio_mobile/screens/experience_form.dart';
 
 class ExperienceListScreen extends StatefulWidget {
   const ExperienceListScreen({super.key});
@@ -34,6 +35,22 @@ class _ExperienceListScreenState extends State<ExperienceListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Experience List')),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: const Color(0xFFF1B4AF),
+        onPressed: () async {
+          final result = await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(builder: (context) => const ExperienceFormPage()),
+          );
+
+          if (!mounted) return;
+
+          if (result == true) {
+            await _reload();
+          }
+        },
+        child: const Icon(Icons.add),
+      ),
       body: FutureBuilder<List<Experience>>(
         future: _experienceFuture,
         builder: (context, snapshot) {
