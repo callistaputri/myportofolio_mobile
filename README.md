@@ -1,21 +1,6 @@
 # myportofolio_mobile
 
-A new Flutter project.
-
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-
+[![CI](https://github.com/callistaputri/myportofolio_mobile/actions/workflows/main.yaml/badge.svg)](https://github.com/callistaputri/myportofolio_mobile/actions/workflows/main.yaml)
 
 ### Tugas 7
 
@@ -81,3 +66,55 @@ Saya menggunakan AI untuk mempelajari konsep navigasi pada Flutter, seperti Navi
 Selain itu, ketika menemukan error yang sulit diatasi atau penyebabnya tidak berhasil saya temukan sendiri, saya mengirimkan potongan kode dan pesan error kepada AI untuk membantu memahami kemungkinan penyebab masalah tersebut.
 
 Saya menggunakan AI dengan mengajukan pertanyaan mengenai konsep atau kendala yang saya temui, kemudian mempelajari penjelasan yang diberikan agar dapat memahami materi.
+
+### Tugas 9
+
+#### Setup dan Menjalankan Aplikasi
+
+Repository backend Django:
+https://github.com/callistaputri/myportofolio
+
+Endpoint API Experience:
+http://127.0.0.1:8000/api/v1/experiences/
+
+1. Jalankan server Django pada repository backend.
+
+   ```bash
+   python manage.py runserver
+   ```
+
+2. Install dependencies Flutter.
+
+   ```bash
+   flutter pub get
+   ```
+
+3. Generate file JSON serialization.
+
+   ```bash
+   dart run build_runner build --delete-conflicting-outputs
+   ```
+
+4. Jalankan aplikasi Flutter melalui Chrome.
+
+   ```bash
+   flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000
+   ```
+
+Pertanyaan Refleksi
+
+1. @JsonSerializable(fieldRename: FieldRename.snake) digunakan untuk menyesuaikan penamaan field pada flutter yang menggunakan camelCase dengan django yang menggunakan snake_case. Sementara, @JsonKey(includeToJson: false) digunakan agar field yang dikelola server tidak ikut terkirim saat melakukan POST. Penggunaan model juga membuat struktur data lebih konsisten dibandingkan dengan penggunaan map secara langsung. Contoh pada model experience, pendekatan ini mencegah kesalahpahaman pengiriman field startedAt yang harusnya namanya started_at
+
+2. Future diinisialisasi di dalam initState() agar request API tidak dijalankan berulang kali setiap widget melakukan rebuild. ApiClient menggunakan ApiException agar aplikasi dapat mengetahui status code dan pesan error dari server. Jika hanya mengembalikan null, maka aplikasi akan kesulitan membedakan antara data kosong dan request yang gagal.
+
+3. SessionAuthentication menggunakan session cookie dan CSRF token untuk autentikasi pada website, sedangkan TokenAuthentication menggunakan token yang dikirim melalui header authorization pada setiap request. Aplikasi mobile saya menggunakan TokenAuthentication karena tidak perlu bergantung pada session cookie browser. SessionAuthentication tetap diaktifkan agar autentikasi pada website Django tetap dapat berjalan.
+
+4. Job build menggunakan very_good_workflows untuk menjalankan code generation, memeriksa format kode, menjalankan flutter analyze, testing, dan memeriksa test coverage. Sementara itu, build_apk dijalankan setelah build berhasil untuk menghasilkan APK release yang dapat diunduh. File *.g.dart dimasukkan ke .gitignore karena merupakan file hasil generate otomatis yang dapat dibuat kembali menggunakan build_runner saat CI dijalankan.
+
+AI Disclosure
+
+Dalam proses mengerjakan Tugas 9, saya menggunakan AI tools seperti ChatGPT sebagai alat bantu ketika mengalami kesulitan dalam memahami materi, mengimplementasikan fitur, atau menemukan error pada project saya.
+
+Saya menggunakan AI untuk membantu memahami konsep JSON serialization, FutureBuilder, integrasi Django REST Framework dengan Flutter, serta autentikasi berbasis token. Saya juga menggunakan AI untuk membantu mengimplementasikan Experience List, Experience Detail, pengiriman formulir yang memerlukan autentikasi, dan refresh data setelah berhasil menambahkan Experience.
+
+Saat mengalami error atau kesulitan dalam mengimplementasikan fitur, saya memberikan potongan kode atau pesan error kepada AI untuk membantu memahami penyebabnya dan mencari solusi. Setelah itu, saya menerapkan solusi yang diberikan secara bertahap dan melakukan pengujian untuk memastikan fitur berjalan sesuai instruksi tugas
