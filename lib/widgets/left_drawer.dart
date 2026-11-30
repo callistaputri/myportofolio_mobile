@@ -79,12 +79,6 @@ class LeftDrawer extends StatelessWidget {
                 );
               },
             ),
-
-          ListTile(
-            leading: const Icon(Icons.folder_outlined),
-            title: const Text('View Experience'),
-            // lanjutkan kode yang sudah kamu punya
-          ),
           ListTile(
             leading: const Icon(Icons.folder_outlined),
             title: const Text('View Experience'),
